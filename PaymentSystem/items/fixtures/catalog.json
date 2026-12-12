@@ -1,0 +1,143 @@
+[
+  {
+    "model": "items.item",
+    "pk": 1,
+    "fields": {
+      "name": "Товар 1",
+      "description": "Описание",
+      "price": 1000
+    }
+  },
+  {
+    "model": "items.item",
+    "pk": 2,
+    "fields": {
+      "name": "Товар 2",
+      "description": "Описание",
+      "price": 2000
+    }
+  },
+  {
+    "model": "items.item",
+    "pk": 3,
+    "fields": {
+      "name": "Товар 3",
+      "description": "Описание3",
+      "price": 3000
+    }
+  },
+  {
+    "model": "items.tax",
+    "pk": 2,
+    "fields": {
+      "name": "10%",
+      "percentage": 10,
+      "stripe_id": null
+    }
+  },
+  {
+    "model": "items.tax",
+    "pk": 3,
+    "fields": {
+      "name": "20%",
+      "percentage": 20,
+      "stripe_id": null
+    }
+  },
+  {
+    "model": "items.discount",
+    "pk": 2,
+    "fields": {
+      "name": "20%",
+      "percentage": 20,
+      "stripe_id": null
+    }
+  },
+  {
+    "model": "items.discount",
+    "pk": 4,
+    "fields": {
+      "name": "50%",
+      "percentage": 50,
+      "stripe_id": null
+    }
+  },
+  {
+    "model": "items.order",
+    "pk": 1,
+    "fields": {
+      "discount": null,
+      "tax": 3
+    }
+  },
+  {
+    "model": "items.order",
+    "pk": 2,
+    "fields": {
+      "discount": 2,
+      "tax": 3
+    }
+  },
+  {
+    "model": "items.order",
+    "pk": 3,
+    "fields": {
+      "discount": 4,
+      "tax": 2
+    }
+  },
+  {
+    "model": "items.orderitem",
+    "pk": 1,
+    "fields": {
+      "quantity": 1,
+      "item": 1,
+      "order": 1
+    }
+  },
+  {
+    "model": "items.orderitem",
+    "pk": 2,
+    "fields": {
+      "quantity": 1,
+      "item": 2,
+      "order": 1
+    }
+  },
+  {
+    "model": "items.orderitem",
+    "pk": 3,
+    "fields": {
+      "quantity": 1,
+      "item": 1,
+      "order": 2
+    }
+  },
+  {
+    "model": "items.orderitem",
+    "pk": 4,
+    "fields": {
+      "quantity": 1,
+      "item": 2,
+      "order": 2
+    }
+  },
+  {
+    "model": "items.orderitem",
+    "pk": 5,
+    "fields": {
+      "quantity": 1,
+      "item": 3,
+      "order": 2
+    }
+  },
+  {
+    "model": "items.orderitem",
+    "pk": 6,
+    "fields": {
+      "quantity": 5,
+      "item": 1,
+      "order": 3
+    }
+  }
+]
