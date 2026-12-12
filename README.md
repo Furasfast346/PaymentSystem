@@ -21,7 +21,7 @@ python manage.py runserver
 
 Пример каталога содержит три товара и три заказа. Загружай его в новую базу. Аккаунт администратора создаётся отдельно. ID налогов и купонов задаются в админке и должны относиться к твоему аккаунту Stripe.
 
-Для Docker выполни из корня `docker compose run --rm backend python manage.py migrate`, затем `docker compose run --rm backend python manage.py loaddata catalog` и `docker compose up --build`. Каталог открывается на [localhost:8000](http://localhost:8000).
+Для Docker заполни тот же файл `PaymentSystem/.env` и выполни из корня `docker compose up --build`. При первом запуске контейнер создаст базу и загрузит пример каталога. При следующих запусках сохранятся твои товары. Каталог открывается на [localhost:8000](http://localhost:8000).
 
 ## API
 
