@@ -1,3 +1,5 @@
-.venv
-PaymentSystem/.env
-.idea
+.venv/
+.idea/
+.env
+*.sqlite3*
+__pycache__/

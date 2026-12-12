@@ -1,80 +1,30 @@
-# Payment System — Django + Stripe
+# Магазин на Django и Stripe Checkout
 
-Реализован полноценный Django-сервер с интеграцией Stripe Checkout для оплаты товаров и заказов.
+Небольшой каталог с оплатой товара или целого заказа. Django собирает позиции, количество, налог и купон на сервере. Покупатель переходит по ссылке на страницу оплаты Stripe.
 
-## Что реализовано
-
-**Основное задание:**
-- Модель `Item` (name, description, price)
-- GET `/item/{id}` — красивая HTML-страница товара с кнопкой «Купить»
-- GET `/buy-item/{id}` — создание Stripe Checkout Session
-- JS + Stripe.js для редиректа на Checkout форму
-
-**Бонусные задачи (выполнены):**
-- Модель `Order` + `OrderItem` (корзина с несколькими товарами)
-- Модели `Discount` и `Tax` 
-- Полноценная Django Admin-панель
-- Запуск через Docker + `docker-compose.yml`
-- Использование `.env` и переменных окружения
-- Деплой на сервер
-
-**Не реализовано:**
-- Stripe Payment Intent вместо Session
-- Две разные валюты с отдельными Keypair
-
-## Технологии
-
-- **Backend**: Django 6.0.4, Python 3.13
-- **Платежи**: Stripe Checkout Sessions
-- **База данных**: SQLite (`db.sqlite3` лежит в репозитории для удобства демо)
-- **Сервер**: Gunicorn (в Docker)
-- **Контейнеризация**: Docker + docker-compose
-- **Frontend**: Bootstrap 5 + vanilla JavaScript
-
-
-## Креды от админки
-
-Логин: furasfast
-
-Пароль: 0000
-
-В админке удобно добавлять товары, заказы, скидки и налоги.
-
-## Ссылка на сайт
-
-https://paymentsystem-xlvo.onrender.com/
-
-## 🚀 Быстрый запуск
-
-### 1. Локально (без Docker)
+## Запустить локально
 
 ```bash
 cd PaymentSystem
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
+python -m pip install -r requirements.txt
 cp .env.example .env
-# Открой PaymentSystem/.env и вставь свои тестовые ключи Stripe или используй мои
+```
 
+Впиши в `.env` собственный `SECRET_KEY` и тестовый `STRIPE_SECRET_KEY`. Ключ Django можно сгенерировать командой `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+
+```bash
 python manage.py migrate
+python manage.py loaddata catalog
 python manage.py createsuperuser
 python manage.py runserver
 ```
-Открывай: http://127.0.0.1:8000
 
-### 2. Через Docker (рекомендуется)
-```bash
-# Скопировать переменные окружения в файл .env
-cp PaymentSystem/.env.example PaymentSystem/.env
+Пример каталога содержит три товара и три заказа. Загружай его в новую базу. Аккаунт администратора создаётся отдельно. ID налогов и купонов задаются в админке и должны относиться к твоему аккаунту Stripe.
 
-# Запустить контейнер
-docker compose up
-```
-Открывай: http://localhost:8000
+Для Docker выполни из корня `docker compose run --rm backend python manage.py migrate`, затем `docker compose run --rm backend python manage.py loaddata catalog` и `docker compose up --build`. Каталог открывается на [localhost:8000](http://localhost:8000).
 
-Остановить контейнеры:
-```bash
-docker compose down
-```
+## API
 
+`GET /buy-item/{id}` и `GET /buy-order/{id}` возвращают `session_id` и `url`. Суммы в каталоге указаны в рублях, в Checkout передаются копейки. Возврат со страницы оплаты сам по себе не подтверждает платёж.
+
+`python manage.py test` проверяет параметры заказа и обработку пустой корзины с подменой Stripe.
