@@ -18,7 +18,7 @@ class CheckoutTests(TestCase):
         item = Item.objects.create(name="Чай", price=125)
         OrderItem.objects.create(order=order, item=item, quantity=3)
 
-        response = self.client.get(f"/buy-order/{order.pk}")
+        response = self.client.post(f"/buy-order/{order.pk}")
         self.assertEqual(response.json(), {"session_id": "cs_example", "url": create.return_value.url})
         options = create.call_args.kwargs
         line, = options["line_items"]
@@ -28,6 +28,12 @@ class CheckoutTests(TestCase):
 
     @patch("items.views.stripe.checkout.Session.create")
     def test_empty_order(self, create):
-        response = self.client.get(f"/buy-order/{Order.objects.create().pk}")
+        response = self.client.post(f"/buy-order/{Order.objects.create().pk}")
         self.assertEqual(response.status_code, 400)
+        create.assert_not_called()
+
+    @patch("items.views.stripe.checkout.Session.create")
+    def test_get_does_not_create_checkout(self, create):
+        item = Item.objects.create(name="Tea", price=100)
+        self.assertEqual(self.client.get(f"/buy-item/{item.pk}").status_code, 405)
         create.assert_not_called()
