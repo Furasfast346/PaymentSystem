@@ -2,6 +2,7 @@ import stripe
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.http import require_POST
 
 from .models import Item, Order
 
@@ -40,6 +41,7 @@ def checkout(request, lines, coupon=None):
     return JsonResponse({"session_id": session.id, "url": session.url})
 
 
+@require_POST
 def buy_item(request, pk):
     item = get_object_or_404(Item, pk=pk)
     return checkout(request, [line_item(item, 1)])
@@ -50,6 +52,7 @@ def order_view(request, pk):
     return render(request, "order.html", {"order": get_object_or_404(orders, pk=pk)})
 
 
+@require_POST
 def buy_order(request, pk):
     order = get_object_or_404(Order.objects.select_related("discount", "tax"), pk=pk)
     tax_id = order.tax.stripe_id if order.tax else None

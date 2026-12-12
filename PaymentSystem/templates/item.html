@@ -54,6 +54,7 @@
                 <span class="price">{{ item.price }} <span class="fs-4 fw-normal text-muted">руб.</span></span>
             </div>
 
+            {% csrf_token %}
             <button id="buy-button" class="btn btn-buy" data-id="{{ item.id }}">
                 💳 Купить сейчас
             </button>
@@ -72,7 +73,7 @@
             buyButton.innerHTML = '⏳ Обрабатываем...';
 
             try {
-                const response = await fetch(`/buy-item/${itemId}`, { method: 'GET' });
+                const response = await fetch(`/buy-item/${itemId}`, { method: 'POST', headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value } });
 
                 if (!response.ok) {
                     const err = await response.json();

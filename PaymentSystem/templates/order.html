@@ -34,6 +34,7 @@
             {% if order.discount %}<div class="text-success mb-2">Скидка {{ order.discount.percentage }}% — {{ order.discount.name }}</div>{% endif %}
             {% if order.tax %}<div class="text-danger mb-3">Налог {{ order.tax.percentage }}% — {{ order.tax.name }}</div>{% endif %}
 
+            {% csrf_token %}
             <button id="buy-button" class="btn btn-buy" data-id="{{ order.id }}">
                 💳 Оплатить заказ
             </button>
@@ -52,7 +53,7 @@
             buyButton.innerHTML = '⏳ Обрабатываем...';
 
             try {
-                const response = await fetch(`/buy-order/${orderId}`, { method: 'GET' });
+                const response = await fetch(`/buy-order/${orderId}`, { method: 'POST', headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value } });
                 if (!response.ok) throw new Error('Ошибка сервера');
                 const { url } = await response.json();
                 window.location.assign(url);
