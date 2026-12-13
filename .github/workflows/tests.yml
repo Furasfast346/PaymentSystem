@@ -18,3 +18,17 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: SECRET_KEY=ci-only-django-test-key python manage.py test
+      - run: SECRET_KEY=ci-only-django-test-key python manage.py makemigrations --check --dry-run
+      - name: Verify container
+        working-directory: .
+        run: |
+          docker build -t payments:ci PaymentSystem
+          docker run -d --name payments-ci -p 127.0.0.1:18000:8000 -e SECRET_KEY=ci-only-django-test-key payments:ci
+          trap 'docker logs payments-ci; docker rm -f payments-ci' EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18000/ >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18000/ >/dev/null
+          docker exec payments-ci python manage.py check
+          docker exec payments-ci python manage.py shell -c 'from items.models import Item; assert Item.objects.exists()'
