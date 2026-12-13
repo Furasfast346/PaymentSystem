@@ -37,3 +37,19 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     item = models.ForeignKey(Item, on_delete=models.CASCADE)
     quantity = models.IntegerField(default=1)
+
+
+class PaymentSession(models.Model):
+    session_id = models.CharField(max_length=255, primary_key=True)
+    status = models.CharField(max_length=20, default="pending")
+    amount_total = models.PositiveBigIntegerField(null=True)
+    currency = models.CharField(max_length=3, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class PaymentEvent(models.Model):
+    event_id = models.CharField(max_length=255, primary_key=True)
+    session = models.ForeignKey(PaymentSession, on_delete=models.PROTECT)
+    event_type = models.CharField(max_length=100)
+    received_at = models.DateTimeField(auto_now_add=True)

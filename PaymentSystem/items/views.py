@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
-from .models import Item, Order
+from .models import Item, Order, PaymentSession
 
 
 def item_view(request, pk):
@@ -31,13 +31,15 @@ def checkout(request, lines, coupon=None):
         return JsonResponse({"error": "Оплата не настроена"}, status=503)
 
     home = request.build_absolute_uri("/")
-    options = {"mode": "payment", "line_items": lines, "success_url": home, "cancel_url": home}
+    options = {"mode": "payment", "line_items": lines, "success_url": home, "cancel_url": home,
+               "metadata": {"portfolio_checkout": "1"}}
     if coupon:
         options["discounts"] = [{"coupon": coupon}]
     try:
         session = stripe.checkout.Session.create(api_key=settings.STRIPE_SECRET_KEY, **options)
     except stripe.StripeError:
         return JsonResponse({"error": "Не удалось открыть Stripe Checkout"}, status=502)
+    PaymentSession.objects.get_or_create(session_id=session.id)
     return JsonResponse({"session_id": session.id, "url": session.url})
 
 
