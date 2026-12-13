@@ -15,6 +15,14 @@ EVENT_TYPES = {
 }
 
 
+def field(obj, key, default=None):
+    """Stripe objects support item access but are not plain dictionaries."""
+    try:
+        return obj[key]
+    except KeyError:
+        return default
+
+
 @csrf_exempt
 @require_POST
 def stripe_webhook(request):
@@ -38,7 +46,7 @@ def stripe_webhook(request):
         ).first()
         if payment is None:
             # Stripe may deliver the event before the local session is committed.
-            if (checkout.get("metadata") or {}).get("portfolio_checkout") == "1":
+            if field(field(checkout, "metadata") or {}, "portfolio_checkout") == "1":
                 return JsonResponse({"error": "Session not recorded yet"}, status=503)
             return JsonResponse({"received": True})
 
@@ -50,11 +58,11 @@ def stripe_webhook(request):
             return JsonResponse({"received": True})
 
         if payment.status not in {"paid", "no_payment_required"}:
-            payment_status = checkout.get("payment_status")
+            payment_status = field(checkout, "payment_status")
             if payment_status in {"paid", "no_payment_required"}:
                 payment.status = payment_status
-                payment.amount_total = checkout.get("amount_total")
-                payment.currency = checkout.get("currency") or ""
+                payment.amount_total = field(checkout, "amount_total")
+                payment.currency = field(checkout, "currency") or ""
             elif event["type"] == "checkout.session.async_payment_failed":
                 payment.status = "failed"
             payment.save()
