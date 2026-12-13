@@ -1,3 +1,7 @@
+import hashlib
+import hmac
+import json
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -53,3 +57,23 @@ class WebhookTests(TestCase):
         self.assertEqual(self.client.post(f"/buy-item/{item.pk}").status_code, 200)
         self.assertEqual(PaymentSession.objects.get(pk="cs_new").status, "pending")
         self.assertEqual(create.call_args.kwargs["metadata"]["portfolio_checkout"], "1")
+
+
+    def test_real_signature_validation_and_replay(self):
+        event = {"id": "evt_signed", "object": "event", "type": "checkout.session.completed",
+                 "data": {"object": {"id": "cs_test", "object": "checkout.session",
+                         "payment_status": "paid", "amount_total": 12500, "currency": "rub"}}}
+        body = json.dumps(event).encode()
+        timestamp = int(time.time())
+        digest = hmac.new(b"whsec_test", str(timestamp).encode() + b"." + body, hashlib.sha256).hexdigest()
+        header = f"t={timestamp},v1={digest}"
+        for _ in range(2):
+            response = self.client.post("/webhooks/stripe", body, content_type="application/json",
+                                        HTTP_STRIPE_SIGNATURE=header)
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(PaymentEvent.objects.count(), 1)
+        self.assertEqual(PaymentSession.objects.get(pk="cs_test").status, "paid")
+        tampered = body.replace(b"12500", b"10000")
+        self.assertEqual(self.client.post("/webhooks/stripe", tampered, content_type="application/json",
+                                          HTTP_STRIPE_SIGNATURE=header).status_code, 400)
+        self.assertEqual(PaymentSession.objects.get(pk="cs_test").amount_total, 12500)
