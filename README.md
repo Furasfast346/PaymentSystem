@@ -1,47 +1,76 @@
-# Магазин на Django и Stripe Checkout
+# PaymentSystem — Stripe Checkout
 
-Небольшой каталог с оплатой товара или целого заказа. Django собирает позиции, количество, налог и купон на сервере. Покупатель переходит по ссылке на страницу оплаты Stripe.
+[![CI](https://github.com/Furasfast346/PaymentSystem/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Furasfast346/PaymentSystem/actions/workflows/tests.yml)
 
-## Запустить локально
+A Django store demonstrating server-side checkout creation and asynchronous payment confirmation. The focus is handling payment events correctly, not building a complete e-commerce platform.
 
-```bash
-cd PaymentSystem
-python -m pip install -r requirements.txt
-cp .env.example .env
-```
+**Python · Django · Stripe · SQLite · Docker**
 
-Впиши в `.env` собственный `SECRET_KEY` и тестовый `STRIPE_SECRET_KEY`. Ключ Django можно сгенерировать командой `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+## Try it
 
 ```bash
-python manage.py migrate
-python manage.py loaddata catalog
-python manage.py createsuperuser
-python manage.py runserver
+cp PaymentSystem/.env.example PaymentSystem/.env
+# Set SECRET_KEY and, for checkout, a Stripe test-mode secret key.
+docker compose up --build
 ```
 
-Пример каталога содержит три товара и три заказа. Загружай его в новую базу. Аккаунт администратора создаётся отдельно. ID налогов и купонов задаются в админке и должны относиться к твоему аккаунту Stripe.
+Generate the Django secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Open [the catalog](http://localhost:8000). The initial database includes sample products and orders.
 
-Для Docker заполни тот же файл `PaymentSystem/.env` и выполни из корня `docker compose up --build`. При первом запуске контейнер создаст базу и загрузит пример каталога. При следующих запусках сохранятся твои товары. Каталог открывается на [localhost:8000](http://localhost:8000).
+Create an administrator with:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
+```
+
+Open [Django Admin](http://localhost:8000/admin/) to inspect orders and the read-only payment session and event ledgers. Stripe test credentials are required for actual Checkout creation; a real payment is not needed to run the test suite.
+
+## Payment flow
+
+```mermaid
+flowchart LR
+    C[Customer] --> A[Django checkout]
+    A --> S[Stripe Checkout]
+    A --> P[(Payment sessions)]
+    S --> W[Signed webhook]
+    W --> V[Signature verification]
+    V --> D[Event deduplication]
+    D --> P
+    D --> L[(Event ledger)]
+```
+
+The server calculates the order quantities, prices and configured tax or coupon references. A return to the store does not confirm payment. Only verified webhook events can update known payment sessions. Repeated events are deduplicated; a late failure cannot undo a confirmed payment.
 
 ## API
 
-`POST /buy-item/{id}` и `POST /buy-order/{id}` возвращают `session_id` и `url`. Суммы в каталоге указаны в рублях, в Checkout передаются копейки. Возврат со страницы оплаты сам по себе не подтверждает платёж.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | /buy-item/{id} | Create an item checkout |
+| POST | /buy-order/{id} | Create an order checkout |
+| POST | /webhooks/stripe | Receive and verify Stripe events |
 
-`python manage.py test` проверяет параметры заказа и обработку пустой корзины с подменой Stripe.
+The checkout endpoints return a session ID and URL. Configure `STRIPE_WEBHOOK_SECRET` and subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Tax and coupon IDs must belong to the configured Stripe account.
 
-## Подтверждение платежей
+## Development and verification
 
-Настрой `STRIPE_WEBHOOK_SECRET` (секрет конкретного webhook endpoint) и направь Stripe-события `checkout.session.completed`, `checkout.session.async_payment_succeeded` и `checkout.session.async_payment_failed` на `POST /webhooks/stripe`.
+```bash
+cd PaymentSystem
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Set SECRET_KEY in .env
+python manage.py migrate
+python manage.py loaddata catalog
+python manage.py runserver
+```
 
-Сервис проверяет подпись по исходному телу запроса, сохраняет ID обработанного события и обновляет только известную локальную Checkout-сессию. Повтор события не создаёт вторую запись; поздняя ошибка не отменяет уже подтверждённую оплату. Сумма хранится в минимальных денежных единицах.
+```bash
+python manage.py test
+python manage.py makemigrations --check --dry-run
+```
 
-`python manage.py shell` → `from items.models import PaymentSession; print(list(PaymentSession.objects.values()))` — проверка записей в локальной базе.
+CI tests checkout requests, signed test webhooks, tampered payloads and repeated delivery. It also builds the image and checks the running application.
 
-Это демонстрация приёма платежных событий, а не готовый биллинг: авторизация заказов, защита от повторного создания Checkout-сессий и сверка платежей с заказами не реализованы. Нет выдачи товара или реальных денежных операций в тестах.
+## Trade-offs
 
-
-### Журнал платежей
-
-В Django Admin доступны два раздела только для просмотра: Payment sessions и Payment events. Можно искать по ID и фильтровать события по статусу/типу. Это позволяет проверять обработку webhook, не редактируя результат оплаты вручную.
-
-CI проверяет в том числе реальную HMAC-подпись тестового webhook через SDK Stripe, повторную доставку и изменение подписанного тела. Также собирает контейнер, запускает миграции и проверяет наличие каталога. Реальная оплата не требуется.
+This is a payment integration demo, not a complete billing system. Order authorization, checkout creation idempotency, fulfillment and reconciliation against orders are not implemented. No real payments are executed in CI.
